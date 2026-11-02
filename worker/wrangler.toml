@@ -1,0 +1,12 @@
+name = "stock-trainer-api"
+main = "src/index.ts"
+compatibility_date = "2026-10-26"
+
+[vars]
+RELEASE_PREFIX = "releases"
+ALLOW_ORIGIN = "*"
+
+[[r2_buckets]]
+binding = "DATA"
+bucket_name = "stock-trainer-data"
+

@@ -1,0 +1,43 @@
+name: Data Update
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '30 8 * * 1-5'
+
+permissions:
+  contents: read
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install free provider dependencies
+        run: python -m pip install --upgrade pip akshare
+      - name: Collect and validate
+        run: python scripts/collect_data.py --provider akshare --symbol 600000 --exchange SH --start "2025-01-01 09:30:00" --end "2025-01-31 15:00:00" --min-bars-per-day 48 --output build/data
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stock-trainer-data-release
+          path: build/data
+      - name: Publish immutable release to R2 when configured
+        if: env.R2_BUCKET != ''
+        shell: bash
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+        run: |
+          RELEASE=$(find build/data -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | head -n 1)
+          ENDPOINT="https://${{ secrets.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com"
+          aws s3 cp "build/data/${RELEASE}/bars/" "s3://${R2_BUCKET}/releases/${RELEASE}/bars/" --recursive --endpoint-url "$ENDPOINT" --content-type application/json --content-encoding gzip --cache-control max-age=31536000,immutable
+          aws s3 cp "build/data/${RELEASE}/manifest.json" "s3://${R2_BUCKET}/releases/${RELEASE}/manifest.json" --endpoint-url "$ENDPOINT" --content-type application/json --cache-control no-cache
+          printf '{"releaseId":"%s"}\n' "$RELEASE" > build/current.json
+          aws s3 cp build/current.json "s3://${R2_BUCKET}/manifests/current.json" --endpoint-url "$ENDPOINT" --content-type application/json --cache-control no-cache

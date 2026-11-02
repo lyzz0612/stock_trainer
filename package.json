@@ -1,0 +1,37 @@
+{
+  "name": "stock-trainer",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build && node scripts/build-web-manifest.mjs",
+    "hot-update:manifest": "node scripts/write-hot-update-manifest.mjs",
+    "preview": "vite preview",
+    "typecheck": "tsc -b --pretty false",
+    "lint": "tsc -b --pretty false",
+    "worker:typecheck": "npm --prefix worker run typecheck",
+    "test": "node --experimental-strip-types --test src/**/*.test.ts",
+    "cap:sync": "npm run build && cap sync",
+    "cap:add:android": "cap add android",
+    "android:debug": "npm run cap:sync && cap open android",
+    "android:build": "npm run cap:sync && cd android && gradlew.bat assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/core": "^7.4.3",
+    "@capawesome/capacitor-live-update": "^7.5.2",
+    "lightweight-charts": "^5.0.8",
+    "lucide-react": "^0.468.0",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3",
+    "@types/react": "^19.1.12",
+    "@types/react-dom": "^19.1.9",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.7.3",
+    "vite": "^6.0.5"
+  }
+}
