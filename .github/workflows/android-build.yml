@@ -48,6 +48,12 @@ jobs:
           fi
           echo "WEB_VERSION=$VERSION" >> "$GITHUB_ENV"
       - run: npm run cap:sync
+      - name: Verify built-in web bundle
+        shell: bash
+        run: |
+          test -f android/app/src/main/assets/public/index.html
+          test -f android/app/src/main/assets/public/manifest.json
+          diff -qr dist android/app/src/main/assets/public
       - name: Build signed release APK and AAB
         working-directory: android
         shell: bash
