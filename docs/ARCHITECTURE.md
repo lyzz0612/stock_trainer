@@ -32,7 +32,7 @@
 
 热更只覆盖 Web 资源：HTML、JavaScript、CSS、图表配置和其他静态资源。Android 原生代码、Capacitor 插件、权限、签名和宿主容器的变化必须通过新的 APK/AAB 发布。
 
-Android 启动时读取热更 manifest，校验 `minNativeVersion`、版本号、SHA-256 和签名，再下载并原子切换到新 Web 资源目录。下载失败、校验失败或资源启动失败时回滚到上一个可用版本。
+Android 在用户手动检查更新时读取热更 manifest，校验 `minNativeVersion` 和 API 版本，再按文件路径与 SHA-256 复用未变化文件、下载新增或变化文件。完整目录校验通过后原子安装，由用户应用更新；下载或校验失败不会切换，资源启动超时则回滚到内置版本。
 
 数据发布、Web 热更和 Android 原生包发布是三条独立流水线，但使用同一套版本元数据。
 

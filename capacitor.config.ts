@@ -17,7 +17,6 @@ const config: CapacitorConfig = {
       autoUpdateStrategy: 'none',
       defaultChannel: process.env.VITE_HOT_UPDATE_CHANNEL || 'production',
       httpTimeout: 60000,
-      publicKey: process.env.VITE_HOT_UPDATE_PUBLIC_KEY,
       readyTimeout: 10000,
     },
   },

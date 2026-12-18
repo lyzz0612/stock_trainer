@@ -14,12 +14,12 @@ web-ci.yml
 android-build.yml
   手动触发或 release tag
   构建 Web -> 同步 Capacitor -> Gradle assemble/bundle
-  上传 APK/AAB 和构建元数据
+  上传签名 APK/AAB 到 R2 stock_trainer/android/{version}
 
 web-release.yml
   release tag 或手动触发
-  构建 Web -> 生成文件哈希 -> 上传 R2 web/{version}
-  生成并发布 web manifest
+  构建 Web -> 从 Secret Gate 获取 R2 凭证 -> 生成逐文件哈希
+  上传 R2 stock_trainer/web/{version} -> 更新 stock_trainer/updates/current.json
 
 worker-deploy.yml
   Worker 变更时部署
@@ -48,24 +48,16 @@ data-update.yml
 - 签名校验信息。
 - 最低支持的 Web manifest 版本。
 
-## 4. 必要 Secrets
+## 4. 密钥来源
 
-GitHub Secrets 中至少包含：
+Web 和 Android 发布通过 `lyzz0612/shared-workflows/fetch-secrets@v1` 使用 GitHub OIDC 从 Secret Gate 获取密钥，不在调用方仓库重复配置 GitHub Secrets：
 
 ```text
-CLOUDFLARE_API_TOKEN
-CLOUDFLARE_ACCOUNT_ID
-R2_ACCESS_KEY_ID
-R2_SECRET_ACCESS_KEY
-R2_BUCKET
-HOT_UPDATE_BASE_URL
-ANDROID_KEYSTORE_BASE64
-ANDROID_KEYSTORE_PASSWORD
-ANDROID_KEY_ALIAS
-ANDROID_KEY_PASSWORD
+android/jks: alias, base64, key_password, password
+cf/r2: access_key_id, account_id, bucket, public_base_url, secret_access_key
 ```
 
-实际名称可以调整，但数据发布凭证、Android 签名凭证和客户端读取 Token 必须分开。
+两个工作流均需 `id-token: write`；stock_trainer 的 OIDC 身份需为 normal 并获授权读取这两个组。数据发布凭证、Android 签名凭证和客户端读取 Token 必须分开。
 
 ## 5. 环境
 
@@ -85,7 +77,7 @@ production：正式 Web、Android 和行情数据
 
 - 浏览器访问线上 Web 资源。
 - GitHub Action 能构建 Web。
-- GitHub Action 能构建 Android Debug APK。
+- GitHub Action 能构建 Android Release APK/AAB。
 - Android 能加载内置 Web 资源。
 - Android 能下载一个新的 Web 资源版本。
 - 新版本校验失败时自动回滚。
@@ -96,14 +88,14 @@ production：正式 Web、Android 和行情数据
 
 构建 Action 需要固定 Node、Java、Android SDK 和 Capacitor 版本，避免本地可以构建、CI 不能构建。当前 Capacitor 官方环境文档要求 Node.js 22 或更高版本，并依赖 Android Studio 和 Android SDK；具体 API level 以项目锁定的 Capacitor/Gradle 版本为准。【Capacitor Environment Setup】
 
-Action 应缓存 npm 依赖和 Gradle 依赖，但不能缓存签名文件或任何 Cloudflare 凭证。Release 构建必须在 CI 中注入签名材料，构建完成后只上传 APK/AAB 和校验摘要。
+Action 应缓存 npm 依赖和 Gradle 依赖，但不能缓存签名文件或任何 Cloudflare 凭证。Release 构建必须在 CI 中注入签名材料，构建完成后只上传 APK/AAB 到 R2。
 
 ## 8. 当前工作流文件
 
 仓库中的 `.github/workflows/` 提供：
 
 - `web-ci.yml`：PR 和主分支提交的 typecheck、build、manifest 验证。
-- `android-build.yml`：构建 Web、同步 Capacitor、生成 Android Debug APK，并上传 APK 与元数据。
-- `web-release.yml`：构建 Web ZIP、生成 SHA-256、生成热更清单；配置 R2 Secrets 后上传版本目录和 `current.json`。
+- `android-build.yml`：从 Secret Gate 获取签名与 R2 凭证，构建签名 Release APK/AAB，并只上传到 R2 `stock_trainer/android/{version}/`。
+- `web-release.yml`：生成逐文件 SHA-256 manifest，将 Web 文件上传到 R2 `stock_trainer/web/{version}/`，再更新 `stock_trainer/updates/current.json`。
 
 Release 工作流默认只发布不可变版本目录；只有最后一个小的 `current.json` 指针允许被覆盖。

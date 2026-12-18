@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 jobs:
   android:
@@ -23,13 +24,42 @@ jobs:
           java-version: '21'
       - uses: android-actions/setup-android@v3
       - run: npm ci
+      - name: Fetch Android signing credentials
+        uses: lyzz0612/shared-workflows/fetch-secrets@v1
+        with:
+          group: android/jks
+      - name: Fetch R2 credentials
+        uses: lyzz0612/shared-workflows/fetch-secrets@v1
+        with:
+          group: cf/r2
+      - name: Prepare release configuration
+        shell: bash
+        run: |
+          KEYSTORE="$RUNNER_TEMP/stock-trainer-release.jks"
+          printf '%s' "$ANDROID_JKS_BASE64" | base64 --decode > "$KEYSTORE"
+          chmod 600 "$KEYSTORE"
+          echo "ANDROID_KEYSTORE_PATH=$KEYSTORE" >> "$GITHUB_ENV"
+          echo "VITE_API_VERSION=v1" >> "$GITHUB_ENV"
+          echo "VITE_HOT_UPDATE_MANIFEST_URL=${CF_R2_PUBLIC_BASE_URL%/}/stock_trainer/updates/current.json" >> "$GITHUB_ENV"
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            VERSION="${GITHUB_REF_NAME}-${GITHUB_RUN_NUMBER}"
+          else
+            VERSION="android-${GITHUB_SHA::12}-${GITHUB_RUN_NUMBER}"
+          fi
+          echo "WEB_VERSION=$VERSION" >> "$GITHUB_ENV"
       - run: npm run cap:sync
-      - name: Build debug APK
+      - name: Build signed release APK and AAB
         working-directory: android
         shell: bash
-        run: ./gradlew assembleDebug --no-daemon
-      - uses: actions/upload-artifact@v4
-        with:
-          name: stock-trainer-android-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+        run: ./gradlew assembleRelease bundleRelease --no-daemon
+      - name: Upload Android releases to R2
+        shell: bash
+        env:
+          AWS_DEFAULT_REGION: auto
+        run: |
+          export AWS_ACCESS_KEY_ID="$CF_R2_ACCESS_KEY_ID"
+          export AWS_SECRET_ACCESS_KEY="$CF_R2_SECRET_ACCESS_KEY"
+          ENDPOINT="https://${CF_R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          DESTINATION="s3://${CF_R2_BUCKET}/stock_trainer/android/${WEB_VERSION}"
+          aws s3 cp android/app/build/outputs/apk/release/app-release.apk "${DESTINATION}/stock-trainer-${WEB_VERSION}.apk" --endpoint-url "$ENDPOINT" --content-type application/vnd.android.package-archive --cache-control max-age=31536000,immutable
+          aws s3 cp android/app/build/outputs/bundle/release/app-release.aab "${DESTINATION}/stock-trainer-${WEB_VERSION}.aab" --endpoint-url "$ENDPOINT" --content-type application/octet-stream --cache-control max-age=31536000,immutable

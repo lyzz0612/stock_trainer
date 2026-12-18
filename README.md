@@ -12,7 +12,7 @@
 - 数据采集：本地运行 BaoStock 采集脚本（个人使用，见 D-021、D-022）
 - 数据存储：Cloudflare R2
 - 数据接口：Cloudflare Worker
-- Web/Android 热更：版本化 Web 资源包 + manifest 校验
+- Web/Android 热更：版本化 Web 文件 + 文件级 SHA-256 差量更新
 - 行情粒度：5 分钟
 - 训练规则：底仓 60%，每次 T 为底仓目标数量的 10%，每天最多一轮
 - 最后一根 K 线：只展示，不允许手动操作
@@ -35,7 +35,7 @@
 
 ## 当前状态
 
-阶段 0 基线已经落地：Web 占位训练页、Capacitor Android 工程、Live Update 自托管 ZIP 接入、Web/Android GitHub Actions 和 R2 发布清单均已建立。
+阶段 0 基线已经落地：Web 占位训练页、Capacitor Android 工程、基于 R2 静态文件的 Android 差量更新、Web/Android GitHub Actions 和 R2 发布清单均已建立。
 
 当前已补充 Worker API 骨架、T0 状态机和可运行的数据标准化/校验脚本；真实数据采集、R2 数据发布和多交易日会话持久化仍待完成。
 
@@ -46,9 +46,8 @@
 ```powershell
 npm run typecheck
 npm run build
-npm run hot-update:manifest
 $env:JAVA_HOME = 'D:\java\java22'
 npm run android:build
 ```
 
-Android Debug APK 输出到 `android/app/build/outputs/apk/debug/app-debug.apk`。生产热更发布前，需要在 GitHub Environment 配置 `HOT_UPDATE_BASE_URL`、R2 凭证和可选的 `VITE_HOT_UPDATE_PUBLIC_KEY`；热更只能替换 Web 资源，原生代码和插件变化仍需重新发布 APK/AAB。
+Android Debug APK 输出到 `android/app/build/outputs/apk/debug/app-debug.apk`。Web 发布将逐文件上传到 R2 的 `stock_trainer/web/<版本>/`，并更新 `stock_trainer/updates/current.json`；Android 只下载新增或变化的文件。签名 Release 由 GitHub Action 通过 Secret Gate 获取 JKS 和 R2 凭证，APK/AAB 上传到 `stock_trainer/android/<版本>/`。热更只能替换 Web 资源，原生代码和插件变化仍需重新发布 APK/AAB。

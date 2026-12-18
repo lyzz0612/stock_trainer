@@ -6,7 +6,6 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build && node scripts/build-web-manifest.mjs",
-    "hot-update:manifest": "node scripts/write-hot-update-manifest.mjs",
     "preview": "vite preview",
     "typecheck": "tsc -b --pretty false",
     "lint": "tsc -b --pretty false",

@@ -24,32 +24,31 @@
 ## 3. 资源发布结构
 
 ```text
-web/{web_version}/index.html
-web/{web_version}/assets/...
-manifests/web/{web_version}.json
-manifests/current.json
-bundles/{web_version}.zip
+stock_trainer/web/{web_version}/index.html
+stock_trainer/web/{web_version}/assets/...
+stock_trainer/web/{web_version}/manifest.json
+stock_trainer/updates/current.json
+stock_trainer/android/{version}/...
 ```
 
-manifest 至少包含：
+manifest 包含版本边界和逐文件校验信息：
 
 ```json
 {
-  "webVersion": "2026.10.26.1",
-  "minNativeVersion": "1.0.0",
+  "webVersion": "web-v1.0.0-1",
+  "minNativeVersion": "0.1.0",
+  "apiVersion": "v1",
   "entry": "index.html",
-  "baseUrl": "https://assets.example.com/web/2026.10.26.1/",
-  "sha256": "...",
-  "publishedAt": "2026-10-26T00:00:00Z",
-  "rollbackTo": "2026.10.25.3"
+  "generatedAt": "2026-10-26T00:00:00Z",
+  "assets": [
+    { "path": "index.html", "bytes": 1234, "sha256": "..." }
+  ]
 }
 ```
 
-当前实现使用 `@capawesome/capacitor-live-update` 的自托管 ZIP 模式。`dist/hot-update.json` 是客户端读取的最小清单，字段为 `bundleId`、`bundleUrl`、可选的 SHA-256 `checksum` 和可选的 `signature`。本项目按 Capacitor 7 Android 插件实现生成小写十六进制 SHA-256；Web 浏览器不执行 OTA 切换，只使用普通 HTTP 缓存；Android 端才会下载 ZIP、校验、设置下一版本并在重启后调用 `ready()`。
+Android 使用 `StockTrainerUpdate` 原生插件和 `@capawesome/capacitor-live-update` 配合更新。前者读取当前与远端 manifest，按 `path + sha256` 对比文件：未变化的文件从内置或当前目录复制，新增和变化的文件直接从 R2 版本目录下载，不生成或下载完整 ZIP。所有文件的字节数和 SHA-256 校验通过后，临时目录才原子移动到 Live Update 的版本目录；后者负责设置下一版本、重载 WebView、`ready()` 和启动超时回滚。
 
-注意：插件的 `downloadBundle()` 没有提供自定义请求头参数，因此 `bundleUrl` 必须是原生端可直接访问的 HTTPS URL。可以使用 R2 自定义域名、Worker 公共下载路由或短期签名 URL；不要把需要 `X-App-Token` 请求头才能访问的 Worker 路由直接填入 `bundleUrl`。manifest 查询可以保留简单 token 校验，但客户端内置的 `VITE_APP_TOKEN` 不是服务器秘密，只能作为低权限、可轮换的访问标识。
-
-manifest 的 `baseUrl`、文件清单和哈希由发布流水线生成，不允许客户端自行拼接未声明的资源路径。
+`stock_trainer/updates/current.json` 和 R2 文件 URL 必须可由 Android 直接通过 HTTPS 访问。R2 只负责静态存储，不需要 Worker 下载路由或 `X-App-Token`。版本目录不可变，只有 current manifest 会被覆盖且使用短缓存。
 
 ## 4. Android 启动流程
 
@@ -57,19 +56,20 @@ manifest 的 `baseUrl`、文件清单和哈希由发布流水线生成，不允�
 
 ```text
 启动 Capacitor 容器
-  -> 读取本地 last-known-good 资源
-  -> 请求当前 manifest
-  -> 校验 minNativeVersion
-  -> 下载到临时目录
-  -> 校验文件哈希和 manifest 签名
-  -> 原子写入 active 指针
-  -> 加载新资源
-  -> 启动成功后标记为 last-known-good
+  -> 加载内置或当前已激活的资源目录
+  -> 页面就绪后调用 ready()
+  -> 用户手动检查更新
+  -> 请求 current manifest 并校验版本边界
+  -> 复制未变化文件，仅下载新增或变化文件
+  -> 校验所有文件的字节数和 SHA-256
+  -> 原子安装完整临时目录
+  -> 设置下一版本并由用户应用热更
+  -> 新页面调用 ready()
 ```
 
-任何一步失败都继续使用上一个成功资源版本。不能直接覆盖当前正在使用的资源目录。
+下载或校验失败不会改动当前版本。新页面未在 `readyTimeout` 内报告就绪时，Live Update 会恢复内置资源；不能直接覆盖当前正在使用的资源目录。
 
-阶段 0 的验收至少要验证：冷启动加载内置资源、下载后加载热更资源、断网启动、校验失败回滚和从旧版本恢复。当前代码已接入 `ready()`、`downloadBundle()`、`setNextBundle()` 和 `reload()`；真实 R2/Worker URL 与签名密钥通过构建环境注入。
+阶段 0 的验收至少要验证：冷启动加载内置资源、差量下载后加载热更资源、断网启动、校验失败不切换和启动失败回滚。当前代码已接入 `ready()`、`setNextBundle()`、`reload()` 和自定义差量下载插件；R2 更新地址通过 Android 构建环境注入。
 
 ## 5. 浏览器流程
 
@@ -92,14 +92,14 @@ Worker 在保留旧 API 版本的情况下发布 Web 热更。推荐发布顺序
 
 ## 7. 回滚
 
-回滚只需要把 `manifests/current.json` 指回上一个 Web 版本。资源包不可变，不在原目录覆盖文件。
+回滚只需要把上一个版本目录中的 `manifest.json` 重新发布为 `stock_trainer/updates/current.json`。资源目录不可变，不在原目录覆盖文件。
 
-Android 客户端至少保留两个本地可用版本：当前版本和上一个稳定版本。首次安装或没有可用缓存时才必须联网下载初始资源。
+下载失败的版本不会进入当前资源目录。启动超时回滚到内置资源后，已下载但未使用的版本会由 Live Update 清理；客户端仍可在断网时使用内置或已激活资源。
 
 ## 8. 安全
 
 - 只允许 HTTPS。
-- manifest 和资源包使用 SHA-256 校验。
+- 每个资源文件使用 SHA-256 校验，完整目录校验通过后才可激活。
 - Android 端建议增加发布签名校验，避免 R2 上的资源被替换后直接执行。
 - 客户端 Token 不作为热更签名密钥。
 - 热更模块不下载或执行任意用户输入的脚本地址。
