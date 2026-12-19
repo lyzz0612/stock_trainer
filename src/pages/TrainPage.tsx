@@ -1,7 +1,7 @@
 import { ArrowDownRight, ArrowUpRight, ChevronsRight, LockKeyhole, Play, RotateCcw, Zap } from 'lucide-react'
 import type { EngineSnapshot } from '../engine/types'
 import { ChartPanel } from '../components/ChartPanel'
-import { formatBarTime, formatMoney, formatSignedMoney, trendClass } from '../format'
+import { formatBarTime, formatSignedMoney, trendClass } from '../format'
 import { INSTRUMENT } from '../mockData'
 
 type Props = {
@@ -9,7 +9,6 @@ type Props = {
   totalBars: number
   dayOpen: number
   tUnit: number
-  initialEquity: number
   sessionStarted: boolean
   notice: string
   onAct: (type: 'buy' | 'sell') => void
@@ -17,15 +16,14 @@ type Props = {
   onReset: () => void
 }
 
-export function TrainPage({ snapshot, totalBars, dayOpen, tUnit, initialEquity, sessionStarted, notice, onAct, onNext, onReset }: Props) {
+export function TrainPage({ snapshot, totalBars, dayOpen, tUnit, sessionStarted, notice, onAct, onNext, onReset }: Props) {
   const { account, bar } = snapshot
   const visibleCount = snapshot.barIndex + 1
   const progress = Math.round((visibleCount / totalBars) * 100)
   const lastPrice = bar.close
   const dayChange = lastPrice - dayOpen
-  const pnl = account.equity - initialEquity
-  const excess = account.equity - account.benchmarkEquity
   const finished = snapshot.actionLocked && visibleCount === totalBars
+  const completedCycles = snapshot.events.filter((event) => event.role === 't_close').length
   const tState = account.tDirection === 'long_then_sell' ? '已低买，待高卖' : account.tDirection === 'sell_then_buyback' ? '已高卖，待买回' : snapshot.dayCycles > 0 ? '今日 T 已完成' : '空闲'
   const buyLabel = account.tDirection === 'sell_then_buyback' ? '买回' : '低买'
   const sellLabel = account.tDirection === 'long_then_sell' ? '卖出' : '高卖'
@@ -52,9 +50,9 @@ export function TrainPage({ snapshot, totalBars, dayOpen, tUnit, initialEquity, 
     </section>
 
     <section className="metric-row">
-      <div className="metric"><span>权益</span><strong>{formatMoney(account.equity)}</strong></div>
-      <div className="metric"><span>累计盈亏</span><strong className={trendClass(pnl)}>{formatSignedMoney(pnl)}</strong></div>
-      <div className="metric"><span>跑赢底仓</span><strong className={trendClass(excess)}>{formatSignedMoney(excess)}</strong></div>
+      <div className="metric"><span>做 T 收益</span><strong className={trendClass(account.realizedTProfit)}>{formatSignedMoney(account.realizedTProfit)}</strong></div>
+      <div className="metric"><span>完成 T</span><strong>{completedCycles} 轮</strong></div>
+      <div className="metric"><span>未完成 T</span><strong>{account.tPositionQty ? `${account.tPositionQty} 股` : '无'}</strong></div>
     </section>
 
     <section className="status-row">
@@ -64,7 +62,7 @@ export function TrainPage({ snapshot, totalBars, dayOpen, tUnit, initialEquity, 
 
     <div className="notice-bar">
       {snapshot.actionLocked && sessionStarted ? <LockKeyhole size={14} /> : <Zap size={14} />}
-      <span>{notice}</span>
+      <span>{finished ? `训练结束，做 T 收益 ${formatSignedMoney(account.realizedTProfit)}${account.tPositionQty ? '，未完成 T 未计入' : ''}` : notice}</span>
     </div>
 
     <div className="action-dock">

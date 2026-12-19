@@ -1,33 +1,17 @@
-import { ChevronRight, CircleHelp, CloudDownload, Database, Settings2, ShieldAlert } from 'lucide-react'
-import type { TrainingConfig } from '../engine/types'
-import { formatMoney } from '../format'
+import { ChevronRight, CircleHelp, CloudDownload, Database, ShieldAlert } from 'lucide-react'
 
 type Props = {
-  config: TrainingConfig
   updateReady: boolean
   updateBusy: boolean
   onHotUpdate: () => void
 }
 
-export function ProfilePage({ config, updateReady, updateBusy, onHotUpdate }: Props) {
-  const params: [string, string][] = [
-    ['初始资金', formatMoney(config.initialEquity)],
-    ['底仓比例', `${config.baseRatio * 100}%`],
-    ['单次 T 比例', `底仓的 ${config.tRatioOfBase * 100}%`],
-    ['每日 T 次数', `${config.maxCyclesPerDay} 轮`],
-    ['成交规则', '下一根开盘价'],
-  ]
-
+export function ProfilePage({ updateReady, updateBusy, onHotUpdate }: Props) {
   return <div className="page">
     <section className="profile-card">
       <span className="avatar">训</span>
       <div><strong>训练者</strong><span>本地训练 · 数据不上传</span></div>
     </section>
-
-    <h3 className="section-title"><Settings2 size={13} />训练参数</h3>
-    <ul className="list-card">
-      {params.map(([label, value]) => <li key={label} className="kv-row"><span>{label}</span><strong>{value}</strong></li>)}
-    </ul>
 
     <h3 className="section-title"><Database size={13} />数据与版本</h3>
     <ul className="list-card">
@@ -45,7 +29,7 @@ export function ProfilePage({ config, updateReady, updateBusy, onHotUpdate }: Pr
     <ul className="list-card rules">
       <li>每个交易日最多完成一轮 T：先低买后高卖，或先高卖后买回。</li>
       <li>提交的操作在下一根 K 线开盘价成交。</li>
-      <li>当天最后一根 K 线只展示，不允许操作；未完成的 T 按收盘价结算。</li>
+      <li>当天最后一根 K 线只展示，不允许操作；未完成的 T 不计入做 T 收益。</li>
     </ul>
 
     <p className="disclaimer"><ShieldAlert size={13} />历史回放模拟训练，不构成投资建议</p>

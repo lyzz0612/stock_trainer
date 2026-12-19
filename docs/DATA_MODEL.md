@@ -22,7 +22,7 @@ type Bar = {
 ```ts
 type TrainingConfig = {
   initialEquity: number;
-  baseRatio: 0.6;
+  baseAmount: number;
   tRatioOfBase: 0.1;
   lotSize: 100;
   interval: '5m';
@@ -30,7 +30,6 @@ type TrainingConfig = {
   maxCyclesPerDay: 1;
   fillMode: 'next_bar_open';
   lastBarActionAllowed: false;
-  closeSettlement: true;
   commissionRate: number;
   stampTaxRate: number;
   slippage: number;
@@ -47,11 +46,8 @@ type AccountState = {
   tPositionQty: number;
   tEntryPrice?: number;
   tDirection?: 'long_then_sell' | 'sell_then_buyback';
-  equity: number;
   realizedTProfit: number;
-  closeSettlementProfit: number;
   fees: number;
-  benchmarkEquity: number;
 };
 ```
 
@@ -68,8 +64,8 @@ type TradeEvent = {
   side: 'buy' | 'sell';
   quantity: number;
   price: number;
-  source: 'user' | 'close_settlement';
-  role: 't_open' | 't_close' | 'base_rebalance';
+  source: 'user';
+  role: 't_open' | 't_close';
   fee: number;
   pnl?: number;
 };

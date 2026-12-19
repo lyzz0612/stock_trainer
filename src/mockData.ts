@@ -31,7 +31,7 @@ export const ENGINE_BARS: Bar[] = MOCK_CANDLES.map((candle) => {
 
 export const DEFAULT_CONFIG: TrainingConfig = {
   initialEquity: 100000,
-  baseRatio: 0.6,
+  baseAmount: 60000,
   tRatioOfBase: 0.1,
   lotSize: 100,
   maxCyclesPerDay: 1,

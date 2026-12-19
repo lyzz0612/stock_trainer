@@ -64,12 +64,9 @@ visible_bar[i] -> user action -> fill at bar[i + 1].open
 
 收盘时：
 
-- 未卖出的买入 T 仓，按最后一根 K 线收盘价自动卖出。
-- 未买回的卖出 T 仓，按最后一根 K 线收盘价自动买回。
-- 自动结算记录标记为 `close_settlement`。
-- 结算后 `t_position = 0`，底仓恢复 `base_target_qty`。
-
-收盘结算不是用户主动交易，但其盈亏进入账户累计收益，并单独统计。
+- 不自动卖出或买回未完成 T，不生成 `close_settlement` 记录。
+- 未完成 T 保留仓位和方向，但不计入做 T 收益。
+- 进入下一交易日后可以继续完成该 T；实际闭环时才计入收益。
 
 ## 6. 费用与滑点
 
@@ -99,21 +96,11 @@ gross_t_pnl = qty * (sell_price - buyback_price)
 net_t_pnl = gross_t_pnl - commission - stamp_tax - slippage_cost
 ```
 
-账户权益：
+训练报告只统计用户已经闭环的 T：
 
-```text
-equity = cash + (base_qty + t_position) * mark_price
-```
-
-训练报告至少展示：
-
-- 主动交易收益。
-- 收盘结算收益。
-- 当日做 T 总收益。
 - 累计做 T 收益。
-- 账户总收益。
-- 底仓持有不动的基准收益。
-- 相对基准的超额收益。
+- 已完成 T 的轮数。
+- 未完成 T 的数量；其浮动盈亏和底仓涨跌均不计入训练收益。
 
 ## 8. 数据时点约束
 

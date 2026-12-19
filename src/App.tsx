@@ -11,13 +11,18 @@ import { ProfilePage } from './pages/ProfilePage'
 import { DEFAULT_CONFIG, ENGINE_BARS } from './mockData'
 import { formatBarTime } from './format'
 
-const TITLES: Record<TabKey, string> = { train: '训练', records: '成交记录', account: '账户', profile: '我的' }
+const TITLES: Record<TabKey, string> = { train: '训练', records: '成交记录', account: '训练设置', profile: '我的' }
 const INITIAL_NOTICE = '点击“开始训练”逐根回放 K 线'
+
+function createEngine(baseAmount: number) {
+  return new T0Engine(ENGINE_BARS, { ...DEFAULT_CONFIG, baseAmount })
+}
 
 export default function App() {
   const [tab, setTab] = useState<TabKey>('train')
   const [trainingView, setTrainingView] = useState<'home' | 't0'>('home')
-  const [engine, setEngine] = useState(() => new T0Engine(ENGINE_BARS, DEFAULT_CONFIG))
+  const [baseAmount, setBaseAmount] = useState(DEFAULT_CONFIG.baseAmount)
+  const [engine, setEngine] = useState(() => createEngine(DEFAULT_CONFIG.baseAmount))
   const [, forceEngineRender] = useState(0)
   const [notice, setNotice] = useState(INITIAL_NOTICE)
   const [sessionStarted, setSessionStarted] = useState(false)
@@ -49,11 +54,17 @@ export default function App() {
   }
 
   const reset = () => {
-    setEngine(new T0Engine(ENGINE_BARS, DEFAULT_CONFIG))
+    setEngine(createEngine(baseAmount))
     setSessionStarted(false)
     setNotice(INITIAL_NOTICE)
     setTab('train')
     setTrainingView('t0')
+  }
+
+  const saveBaseAmount = (amount: number) => {
+    const nextEngine = createEngine(amount)
+    setBaseAmount(amount)
+    if (!sessionStarted) setEngine(nextEngine)
   }
 
   const handleHotUpdate = async () => {
@@ -86,7 +97,6 @@ export default function App() {
         totalBars={ENGINE_BARS.length}
         dayOpen={ENGINE_BARS[0].open}
         tUnit={engine.tUnitQty}
-        initialEquity={DEFAULT_CONFIG.initialEquity}
         sessionStarted={sessionStarted}
         notice={notice}
         onAct={act}
@@ -94,8 +104,8 @@ export default function App() {
         onReset={reset}
       />}
       {tab === 'records' && <RecordsPage events={snapshot.events} />}
-      {tab === 'account' && <AccountPage account={snapshot.account} initialEquity={DEFAULT_CONFIG.initialEquity} markPrice={snapshot.bar.close} />}
-      {tab === 'profile' && <ProfilePage config={DEFAULT_CONFIG} updateReady={updateReady} updateBusy={updateBusy} onHotUpdate={handleHotUpdate} />}
+      {tab === 'account' && <AccountPage baseAmount={baseAmount} sessionStarted={sessionStarted} onSave={saveBaseAmount} />}
+      {tab === 'profile' && <ProfilePage updateReady={updateReady} updateBusy={updateBusy} onHotUpdate={handleHotUpdate} />}
     </main>
 
     <TabBar active={tab} onChange={setTab} badges={{ records: snapshot.events.length }} />

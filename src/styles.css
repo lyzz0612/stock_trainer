@@ -66,7 +66,7 @@ strong { font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* Train page */
 .train-page { height: 100%; padding-bottom: 12px; }
-.quote-card, .chart-card, .metric-row, .list-card, .equity-card, .profile-card, .summary-strip { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+.quote-card, .chart-card, .metric-row, .list-card, .profile-card, .summary-strip { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
 .quote-card { padding: 12px 14px 10px; }
 .quote-head { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 10px; }
 .quote-name { font-size: 16px; font-weight: 600; }
@@ -108,23 +108,17 @@ strong { font-weight: 600; font-variant-numeric: tabular-nums; }
 .link-row:active { background: var(--surface-2); }
 .link-row strong { color: var(--muted); }
 
-/* Account page */
-.equity-card { padding: 18px 16px 14px; background: linear-gradient(140deg, #2a2116 0%, var(--surface) 60%); }
-.equity-card > span { color: var(--muted); font-size: 12px; }
-.equity-card > strong { display: block; margin: 6px 0; font-size: 30px; letter-spacing: -.02em; }
-.equity-sub { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; }
-.allocation-bar { height: 6px; margin-top: 16px; border-radius: 6px; background: #3b5247; overflow: hidden; }
-.allocation-bar span { display: block; height: 100%; background: var(--accent); }
-.allocation-legend { display: flex; gap: 14px; margin-top: 8px; color: var(--muted); font-size: 11px; }
-.allocation-legend span { display: flex; align-items: center; gap: 5px; }
-.allocation-legend i { width: 8px; height: 8px; border-radius: 2px; }
-.dot-stock { background: var(--accent); }
-.dot-cash { background: #3b5247; }
-.compare-card { display: grid; grid-template-columns: repeat(3, 1fr); padding: 12px 0; }
-.compare-col { padding: 0 12px; }
-.compare-col + .compare-col { border-left: 1px solid var(--line); }
-.compare-col span { display: block; color: var(--muted); font-size: 11px; }
-.compare-col strong { display: block; margin-top: 5px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Training settings */
+.base-settings-card { padding: 18px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+.base-settings-card label { display: block; color: var(--muted); font-size: 12px; }
+.base-amount-input { display: flex; align-items: baseline; gap: 8px; margin-top: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.base-amount-input > span { color: var(--muted); font-size: 14px; }
+.base-amount-input input { flex: 1; min-width: 0; padding: 0; color: var(--text); background: transparent; border: 0; outline: 0; font: inherit; font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.base-amount-input:focus-within { border-color: var(--accent); }
+.base-settings-card p { margin-top: 12px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.base-settings-card .settings-error { color: var(--down); }
+.settings-save { width: 100%; height: 44px; margin-top: 16px; border-radius: 10px; color: #1b1408; background: var(--accent); font-size: 14px; font-weight: 600; }
+.settings-save:disabled { opacity: .4; }
 
 /* Records page */
 .summary-strip { display: grid; grid-template-columns: repeat(4, 1fr); padding: 12px 0; text-align: center; }

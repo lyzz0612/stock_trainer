@@ -5,7 +5,7 @@ import type { Bar, TrainingConfig } from './types.ts'
 
 const config: TrainingConfig = {
   initialEquity: 100000,
-  baseRatio: 0.6,
+  baseAmount: 60000,
   tRatioOfBase: 0.1,
   lotSize: 100,
   maxCyclesPerDay: 1,
@@ -41,15 +41,16 @@ test('supports low buy then high sell with next-bar fills', () => {
   assert.equal(engine.snapshot.account.tPositionQty, 0)
 })
 
-test('supports high sell then buyback and closes at last-bar close', () => {
+test('leaves an unfinished T open and excludes it from profit', () => {
   const engine = new T0Engine(bars, config)
   engine.act('sell')
   engine.next()
   assert.equal(engine.snapshot.events[0].price, 9.8)
   engine.next()
-  assert.equal(engine.snapshot.events[1].source, 'close_settlement')
-  assert.equal(engine.snapshot.account.tPositionQty, 0)
-  assert.equal(engine.snapshot.account.closeSettlementProfit, -180)
+  assert.equal(engine.snapshot.events.length, 1)
+  assert.equal(engine.snapshot.account.tPositionQty, 600)
+  assert.equal(engine.snapshot.account.realizedTProfit, 0)
+  assert.match(engine.snapshot.notice, /不计入做 T 收益/)
 })
 
 test('locks actions on the final bar', () => {
@@ -67,14 +68,14 @@ test('rejects an action in the wrong direction before advancing', () => {
   assert.throws(() => engine.act('buy'), /只能高卖/)
 })
 
-test('resets the daily cycle and settles at each trading-day close', () => {
+test('resets the daily cycle without settling an unfinished T', () => {
   const engine = new T0Engine(multiDayBars, config)
   engine.act('buy')
   engine.next()
   engine.next()
   assert.equal(engine.snapshot.bar.tradeDate, '2025-01-02')
-  assert.equal(engine.snapshot.account.tPositionQty, 0)
-  assert.equal(engine.snapshot.account.closeSettlementProfit, 180)
+  assert.equal(engine.snapshot.account.tPositionQty, 600)
+  assert.equal(engine.snapshot.account.realizedTProfit, 0)
   assert.equal(engine.snapshot.actionLocked, true)
 
   engine.next()
@@ -83,7 +84,14 @@ test('resets the daily cycle and settles at each trading-day close', () => {
   engine.next()
   engine.next()
   assert.equal(engine.snapshot.account.tPositionQty, 0)
-  assert.equal(engine.snapshot.account.closeSettlementProfit, 300)
+  assert.equal(engine.snapshot.account.realizedTProfit, 120)
+})
+
+test('uses the configured base amount for each training session', () => {
+  const engine = new T0Engine(bars, { ...config, baseAmount: 50000 })
+  assert.equal(engine.baseTargetQty, 5000)
+  assert.equal(engine.tUnitQty, 500)
+  assert.throws(() => new T0Engine(bars, { ...config, baseAmount: 100000 }), /底仓金额过高/)
 })
 
 test('checks cash against the next-bar fill price', () => {

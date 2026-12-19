@@ -13,7 +13,7 @@ export type Bar = {
 
 export type TrainingConfig = {
   initialEquity: number
-  baseRatio: number
+  baseAmount: number
   tRatioOfBase: number
   lotSize: number
   maxCyclesPerDay: number
@@ -32,7 +32,7 @@ export type TradeEvent = {
   side: 'buy' | 'sell'
   quantity: number
   price: number
-  source: 'user' | 'close_settlement'
+  source: 'user'
   role: 't_open' | 't_close'
   fee: number
   pnl?: number
@@ -45,11 +45,8 @@ export type AccountState = {
   tPositionQty: number
   tEntryPrice?: number
   tDirection?: TDirection
-  equity: number
   realizedTProfit: number
-  closeSettlementProfit: number
   fees: number
-  benchmarkEquity: number
 }
 
 export type EngineSnapshot = {

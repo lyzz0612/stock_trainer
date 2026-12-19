@@ -3,7 +3,6 @@ import type { TradeEvent } from '../engine/types'
 import { formatBarTime, formatSignedMoney, trendClass } from '../format'
 
 function eventTitle(event: TradeEvent) {
-  if (event.source === 'close_settlement') return event.side === 'buy' ? '收盘买回' : '收盘卖出'
   if (event.role === 't_open') return event.side === 'buy' ? '低买开 T' : '高卖开 T'
   return event.side === 'buy' ? '买回平 T' : '高卖平 T'
 }

@@ -1,11 +1,11 @@
-import { ChartCandlestick, ReceiptText, UserRound, Wallet, type LucideIcon } from 'lucide-react'
+import { ChartCandlestick, ReceiptText, Settings2, UserRound, type LucideIcon } from 'lucide-react'
 
 export type TabKey = 'train' | 'records' | 'account' | 'profile'
 
 const TABS: { key: TabKey; label: string; icon: LucideIcon }[] = [
   { key: 'train', label: '训练', icon: ChartCandlestick },
   { key: 'records', label: '记录', icon: ReceiptText },
-  { key: 'account', label: '账户', icon: Wallet },
+  { key: 'account', label: '设置', icon: Settings2 },
   { key: 'profile', label: '我的', icon: UserRound },
 ]
 

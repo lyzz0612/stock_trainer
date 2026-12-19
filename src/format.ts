@@ -1,15 +1,7 @@
 const moneyFormatter = new Intl.NumberFormat('zh-CN', { style: 'currency', currency: 'CNY', maximumFractionDigits: 2 })
 
-export function formatMoney(value: number) {
-  return moneyFormatter.format(value)
-}
-
 export function formatSignedMoney(value: number) {
   return `${value >= 0 ? '+' : '-'}${moneyFormatter.format(Math.abs(value))}`
-}
-
-export function formatPercent(value: number) {
-  return `${value >= 0 ? '+' : ''}${(value * 100).toFixed(2)}%`
 }
 
 // Mock bars encode market time as UTC, which is also what the chart axis shows.

@@ -1,4 +1,4 @@
-import type { AccountState, Bar, EngineSnapshot, TradeEvent, TrainingConfig, TDirection } from './types.ts'
+import type { AccountState, Bar, EngineSnapshot, TradeEvent, TrainingConfig } from './types.ts'
 
 const EPSILON = 1e-8
 
@@ -34,30 +34,30 @@ export class T0Engine {
     this.bars = bars
     this.config = config
     this.referencePrice = bars[0].open
-    const baseValue = config.initialEquity * config.baseRatio
-    this.baseTargetQty = lotFloor(baseValue / this.referencePrice, config.lotSize)
+    this.baseTargetQty = lotFloor(config.baseAmount / this.referencePrice, config.lotSize)
     this.tUnitQty = lotFloor(this.baseTargetQty * config.tRatioOfBase, config.lotSize)
     if (this.baseTargetQty < config.lotSize || this.tUnitQty < config.lotSize) {
       throw new Error('当前资金和股价不足以形成一个最小 T 单元')
     }
 
     const baseCost = this.baseTargetQty * this.referencePrice
+    const estimatedBuyPrice = this.priceWithSlippage('buy', this.referencePrice)
+    const requiredTCash = this.tUnitQty * estimatedBuyPrice + this.feeFor('buy', this.tUnitQty, estimatedBuyPrice)
+    if (baseCost + requiredTCash > config.initialEquity) {
+      throw new Error('底仓金额过高，预留现金不足以完成低买')
+    }
     this.accountState = {
       cash: roundMoney(config.initialEquity - baseCost),
       baseTargetQty: this.baseTargetQty,
       baseQty: this.baseTargetQty,
       tPositionQty: 0,
-      equity: config.initialEquity,
       realizedTProfit: 0,
-      closeSettlementProfit: 0,
       fees: 0,
-      benchmarkEquity: config.initialEquity,
     }
     this.index = 0
     this.eventsState = []
     this.dayCyclesState = 0
     this.noticeState = '准备开始训练'
-    this.markToMarket(this.currentBar.close)
   }
 
   get snapshot(): EngineSnapshot {
@@ -83,7 +83,7 @@ export class T0Engine {
   }
 
   act(action: 'buy' | 'sell') {
-    if (this.isEndOfDay) throw new Error('当天最后一根 K 线只结算，不允许操作')
+    if (this.isEndOfDay) throw new Error('当天最后一根 K 线只展示，不允许操作')
     if (this.pendingActionState) throw new Error('已有一笔待成交操作')
     if (this.dayCyclesState >= this.config.maxCyclesPerDay) throw new Error('当天完整 T 次数已达上限')
     if (this.accountState.tDirection === 'long_then_sell' && action !== 'sell') throw new Error('低买后只能高卖平仓')
@@ -112,12 +112,11 @@ export class T0Engine {
       this.pendingActionState = undefined
       this.pendingVisibleTimestamp = undefined
     }
-    this.markToMarket(fillBar.close)
     if (this.isEndOfDay) {
-      this.settleAtClose()
+      this.finishDay()
       if (!this.isLastBar) {
         this.dayCyclesState = 0
-        this.noticeState = `交易日 ${fillBar.tradeDate} 已结算，下一交易日可以重新做 T`
+        this.noticeState = `交易日 ${fillBar.tradeDate} 已结束，下一交易日可以继续训练`
       }
     } else this.noticeState = `已揭示 ${fillBar.timestamp}`
     return this.snapshot
@@ -189,46 +188,10 @@ export class T0Engine {
     })
   }
 
-  private settleAtClose() {
-    if (this.accountState.tPositionQty === 0) {
-      this.noticeState = '尾盘已锁定，当前没有待结算 T 仓位'
-      return
-    }
-    const action = this.accountState.tDirection === 'long_then_sell' ? 'sell' : 'buy'
-    const price = this.priceWithSlippage(action, this.currentBar.close)
-    const fee = this.feeFor(action, this.tUnitQty, price)
-    const entry = this.accountState.tEntryPrice ?? price
-    const pnl = roundMoney(this.accountState.tDirection === 'long_then_sell' ? this.tUnitQty * (price - entry) : this.tUnitQty * (entry - price))
-    if (action === 'sell') this.accountState.cash = roundMoney(this.accountState.cash + this.tUnitQty * price - fee)
-    else this.accountState.cash = roundMoney(this.accountState.cash - this.tUnitQty * price - fee)
-    if (this.accountState.tDirection === 'sell_then_buyback') this.accountState.baseQty += this.tUnitQty
-    this.accountState.tPositionQty = 0
-    this.accountState.tEntryPrice = undefined
-    this.accountState.tDirection = undefined
-    this.accountState.closeSettlementProfit = roundMoney(this.accountState.closeSettlementProfit + pnl)
-    this.accountState.fees = roundMoney(this.accountState.fees + fee)
-    this.accountState.realizedTProfit = roundMoney(this.accountState.realizedTProfit + pnl)
-    this.eventsState.push({
-      id: eventId(this.eventsState.length, 'close_settlement'),
-      visibleBarTimestamp: this.currentBar.timestamp,
-      fillBarTimestamp: this.currentBar.timestamp,
-      tradeDate: this.currentBar.tradeDate,
-      side: action,
-      quantity: this.tUnitQty,
-      price,
-      source: 'close_settlement',
-      role: 't_close',
-      fee,
-      pnl,
-    })
-    this.noticeState = '尾盘自动结算完成，未完成 T 按收盘价结算'
-    this.markToMarket(this.currentBar.close)
-  }
-
-  private markToMarket(markPrice: number) {
-    const temporaryTValue = this.accountState.tDirection === 'long_then_sell' ? this.accountState.tPositionQty * markPrice : 0
-    this.accountState.equity = roundMoney(this.accountState.cash + this.accountState.baseQty * markPrice + temporaryTValue)
-    this.accountState.benchmarkEquity = roundMoney(this.config.initialEquity + this.baseTargetQty * (markPrice - this.referencePrice))
+  private finishDay() {
+    this.noticeState = this.accountState.tPositionQty > 0
+      ? '尾盘已锁定，未完成 T 不计入做 T 收益'
+      : '尾盘已锁定，当前没有未完成 T'
   }
 }
 
