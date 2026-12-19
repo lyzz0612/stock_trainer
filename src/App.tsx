@@ -6,6 +6,10 @@ import { TabBar, type TabKey } from './components/TabBar'
 import { TrainPage } from './pages/TrainPage'
 import { T0SetupPage, type T0Setup } from './pages/T0SetupPage'
 import { TrainingHomePage } from './pages/TrainingHomePage'
+import { IndicatorHomePage } from './pages/IndicatorHomePage'
+import { IndicatorPage } from './pages/IndicatorPage'
+import { getIndicatorDoc } from './engine/indicatorCatalog'
+import type { IndicatorId } from './engine/indicators'
 import { RecordsPage } from './pages/RecordsPage'
 import { AccountPage } from './pages/AccountPage'
 import { ProfilePage } from './pages/ProfilePage'
@@ -25,7 +29,8 @@ function createEngine(instrument: Instrument, baseAmount: number) {
 
 export default function App() {
   const [tab, setTab] = useState<TabKey>('train')
-  const [trainingView, setTrainingView] = useState<'home' | 'setup' | 't0'>('home')
+  const [trainingView, setTrainingView] = useState<'home' | 'setup' | 't0' | 'indicators' | 'indicator'>('home')
+  const [indicatorId, setIndicatorId] = useState<IndicatorId>('ma')
   const [instrument, setInstrument] = useState<Instrument>(DEFAULT_INSTRUMENT)
   const [baseAmount, setBaseAmount] = useState(DEFAULT_CONFIG.baseAmount)
   const [intervalSeconds, setIntervalSeconds] = useState(2)
@@ -102,6 +107,21 @@ export default function App() {
     setTrainingView('home')
   }
 
+  const backFromTraining = () => {
+    setPlaying(false)
+    setTrainingView(trainingView === 'indicator' ? 'indicators' : 'home')
+  }
+
+  const openIndicators = () => {
+    setPlaying(false)
+    setTrainingView('indicators')
+  }
+
+  const openIndicator = (id: IndicatorId) => {
+    setIndicatorId(id)
+    setTrainingView('indicator')
+  }
+
   const reset = () => {
     setPlaying(false)
     setEngine(createEngine(instrument, baseAmount))
@@ -134,16 +154,27 @@ export default function App() {
   }
 
   const inTraining = tab === 'train' && trainingView !== 'home'
+  const trainTitle = trainingView === 't0'
+    ? 'T0 做 T 训练'
+    : trainingView === 'setup'
+      ? 'T0 开始前设置'
+      : trainingView === 'indicators'
+        ? '指标训练'
+        : trainingView === 'indicator'
+          ? getIndicatorDoc(indicatorId).name
+          : TITLES.train
 
   return <div className="app-shell">
     <header className="app-bar">
-      {inTraining && <button className="app-bar-back" onClick={backToHome} aria-label="返回训练目录"><ArrowLeft size={19} /></button>}
-      <h1>{tab === 'train' ? (trainingView === 't0' ? 'T0 做 T 训练' : trainingView === 'setup' ? 'T0 开始前设置' : TITLES.train) : TITLES[tab]}</h1>
+      {inTraining && <button className="app-bar-back" onClick={backFromTraining} aria-label="返回"><ArrowLeft size={19} /></button>}
+      <h1>{tab === 'train' ? trainTitle : TITLES[tab]}</h1>
       {tab === 'train' && trainingView === 't0' && sessionStarted && <button className="app-bar-action" onClick={reset} aria-label="重置训练"><RotateCcw size={18} /></button>}
     </header>
 
     <main className="app-content">
-      {tab === 'train' && trainingView === 'home' && <TrainingHomePage sessionStarted={sessionStarted} onOpenT0={openT0} />}
+      {tab === 'train' && trainingView === 'home' && <TrainingHomePage sessionStarted={sessionStarted} onOpenT0={openT0} onOpenIndicators={openIndicators} />}
+      {tab === 'train' && trainingView === 'indicators' && <IndicatorHomePage onOpen={openIndicator} />}
+      {tab === 'train' && trainingView === 'indicator' && <IndicatorPage indicatorId={indicatorId} />}
       {tab === 'train' && trainingView === 'setup' && <T0SetupPage
         code={instrument.code}
         baseAmount={baseAmount}
