@@ -20,17 +20,19 @@ type Props = {
   onNext: () => void
   onTogglePlay: () => void
   onReset: () => void
+  onEnd: () => void
 }
 
 export function TrainPage({
   snapshot, candles, instrument, totalBars, dayOpen, tUnit, sessionStarted, notice,
-  playing, finished, intervalSeconds, onAct, onNext, onTogglePlay, onReset,
+  playing, finished, intervalSeconds, onAct, onNext, onTogglePlay, onReset, onEnd,
 }: Props) {
   const { account, bar } = snapshot
   const visibleCount = snapshot.barIndex + 1
   const progress = Math.round((visibleCount / totalBars) * 100)
   const lastPrice = bar.close
   const dayChange = lastPrice - dayOpen
+  const dayChangePercent = dayOpen > 0 ? (dayChange / dayOpen) * 100 : 0
   const completedCycles = snapshot.events.filter((event) => event.role === 't_close').length
   const tState = account.tDirection === 'long_then_sell' ? '已低买，待高卖' : account.tDirection === 'sell_then_buyback' ? '已高卖，待买回' : snapshot.dayCycles > 0 ? '今日 T 已完成' : '空闲'
   const buyLabel = account.tDirection === 'sell_then_buyback' ? '买回' : '低买'
@@ -47,6 +49,7 @@ export function TrainPage({
         </div>
         <div className="quote-price">
           <strong className={trendClass(dayChange)}>{lastPrice.toFixed(2)}</strong>
+          <em className={trendClass(dayChange)}>{dayChangePercent >= 0 ? '+' : ''}{dayChangePercent.toFixed(2)}%</em>
           <span>第 {visibleCount}/{totalBars} 根</span>
         </div>
       </div>
@@ -54,7 +57,7 @@ export function TrainPage({
     </section>
 
     <section className="chart-card">
-      <ChartPanel candles={candles} visibleCount={visibleCount} />
+      <ChartPanel candles={candles} visibleCount={visibleCount} baseline={dayOpen} />
     </section>
 
     <section className="metric-row">
@@ -85,5 +88,7 @@ export function TrainPage({
           <button className="next-btn" onClick={onNext}><ChevronsRight size={18} />下一根</button>
         </>}
     </div>
+
+    <button className="end-session" onClick={onEnd}>结束本次训练</button>
   </div>
 }

@@ -149,7 +149,9 @@ strong { font-weight: 600; font-variant-numeric: tabular-nums; }
 .quote-meta { margin-top: 4px; color: var(--muted); font-size: 11px; }
 .quote-price { text-align: right; }
 .quote-price strong { display: block; font-size: 24px; line-height: 1; }
-.quote-price span { display: block; margin-top: 5px; color: var(--muted); font-size: 11px; }
+.quote-price em { display: block; margin-top: 2px; font-size: 11px; font-style: normal; }
+.quote-price span { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; }
+.end-session { align-self: center; margin-top: 2px; padding: 6px 12px; color: #8b9993; background: transparent; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; }
 .progress-track { height: 3px; border-radius: 3px; background: #2a3430; overflow: hidden; }
 .progress-track div { height: 100%; background: var(--accent); transition: width .25s ease; }
 .chart-card { flex: 1; min-height: 220px; padding: 6px 2px 2px; overflow: hidden; }

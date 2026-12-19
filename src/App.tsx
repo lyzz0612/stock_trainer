@@ -132,6 +132,15 @@ export default function App() {
     refresh()
   }
 
+  const endTraining = () => {
+    setPlaying(false)
+    setEngine(createEngine(instrument, baseAmount))
+    setSessionStarted(false)
+    setNotice(TRAIN_START_NOTICE)
+    setTrainingView('setup')
+    refresh()
+  }
+
   const saveBaseAmount = (amount: number) => {
     setBaseAmount(amount)
     if (!sessionStarted) setEngine(createEngine(instrument, amount))
@@ -197,6 +206,7 @@ export default function App() {
         onNext={advance}
         onTogglePlay={() => setPlaying((value) => !value)}
         onReset={reset}
+        onEnd={endTraining}
       />}
       {tab === 'records' && <RecordsPage events={snapshot.events} />}
       {tab === 'account' && <AccountPage baseAmount={baseAmount} sessionStarted={sessionStarted} onSave={saveBaseAmount} />}

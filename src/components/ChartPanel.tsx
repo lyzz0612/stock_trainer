@@ -1,11 +1,19 @@
 import { useEffect, useRef } from 'react'
-import { CandlestickSeries, ColorType, createChart, type IChartApi, type ISeriesApi } from 'lightweight-charts'
+import { CandlestickSeries, ColorType, LineStyle, createChart, type IChartApi, type IPriceLine, type ISeriesApi } from 'lightweight-charts'
 import type { Candle } from '../mockData'
 
-export function ChartPanel({ candles, visibleCount }: { candles: Candle[]; visibleCount: number }) {
+type Props = {
+  candles: Candle[]
+  visibleCount: number
+  /** Price that represents 0% for the session, drawn as a reference line. */
+  baseline?: number
+}
+
+export function ChartPanel({ candles, visibleCount, baseline }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const chartRef = useRef<IChartApi | null>(null)
   const seriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null)
+  const baselineRef = useRef<IPriceLine | null>(null)
 
   useEffect(() => {
     if (!containerRef.current) return
@@ -28,8 +36,26 @@ export function ChartPanel({ candles, visibleCount }: { candles: Candle[]; visib
     const resize = () => chart.applyOptions({ width: containerRef.current?.clientWidth ?? 0, height: containerRef.current?.clientHeight ?? 0 })
     const observer = new ResizeObserver(resize)
     observer.observe(containerRef.current)
-    return () => { observer.disconnect(); chart.remove(); chartRef.current = null; seriesRef.current = null }
+    return () => { observer.disconnect(); chart.remove(); chartRef.current = null; seriesRef.current = null; baselineRef.current = null }
   }, [])
+
+  useEffect(() => {
+    const series = seriesRef.current
+    if (!series) return
+    if (baselineRef.current) {
+      series.removePriceLine(baselineRef.current)
+      baselineRef.current = null
+    }
+    if (baseline === undefined || !Number.isFinite(baseline)) return
+    baselineRef.current = series.createPriceLine({
+      price: baseline,
+      color: '#8b9993',
+      lineWidth: 1,
+      lineStyle: LineStyle.Dashed,
+      axisLabelVisible: true,
+      title: '0%',
+    })
+  }, [baseline])
 
   useEffect(() => {
     const data = candles.slice(0, visibleCount)
