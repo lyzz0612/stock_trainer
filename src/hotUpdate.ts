@@ -17,6 +17,7 @@ type HotUpdateManifest = {
 }
 
 type DeltaUpdatePlugin = {
+  fetchManifest(options: { url: string }): Promise<{ manifest: HotUpdateManifest }>
   download(options: { baseUrl: string; manifest: HotUpdateManifest }): Promise<{
     bundleId: string
     downloadedBytes: number
@@ -49,11 +50,8 @@ export async function checkForHotUpdate(): Promise<HotUpdateResult> {
   }
 
   try {
-    const response = await fetch(manifestUrl, { cache: 'no-store' })
-    if (!response.ok) throw new Error(`更新清单请求失败：${response.status}`)
-
-    const manifest = (await response.json()) as HotUpdateManifest
-    if (!manifest.webVersion || !Array.isArray(manifest.assets)) {
+    const { manifest } = await DeltaUpdate.fetchManifest({ url: manifestUrl })
+    if (!manifest?.webVersion || !Array.isArray(manifest.assets)) {
       throw new Error('更新清单缺少 webVersion 或 assets')
     }
 

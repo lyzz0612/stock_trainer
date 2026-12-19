@@ -39,8 +39,28 @@ public class StockTrainerUpdatePlugin extends Plugin {
     // LiveUpdate activates directories in this location and owns rollback/readiness.
     private static final String BUNDLES_DIRECTORY = "_capacitor_live_update_bundles";
     private static final String STAGING_DIRECTORY = ".stock-trainer-web-updates";
+    private static final int MAX_MANIFEST_BYTES = 1024 * 1024;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final AtomicBoolean downloadInProgress = new AtomicBoolean(false);
+
+    @PluginMethod
+    public void fetchManifest(PluginCall call) {
+        String url = call.getString("url");
+        if (url == null) {
+            call.reject("url must be provided.");
+            return;
+        }
+        executor.execute(() -> {
+            try {
+                JSObject response = new JSObject();
+                response.put("manifest", new JSONObject(readUrl(url)));
+                call.resolve(response);
+            } catch (Exception exception) {
+                String message = exception.getMessage();
+                call.reject(message == null ? "Fetching the update manifest failed." : message, exception);
+            }
+        });
+    }
 
     @PluginMethod
     public void download(PluginCall call) {
@@ -159,7 +179,7 @@ public class StockTrainerUpdatePlugin extends Plugin {
 
     private JSONObject loadCurrentManifest(String currentPath) throws Exception {
         try {
-            if (Bridge.DEFAULT_WEB_ASSET_DIR.equals(currentPath)) {
+            if (isBuiltInBundle(currentPath)) {
                 InputStream input = getContext().getAssets().open(Bridge.DEFAULT_WEB_ASSET_DIR + "/manifest.json");
                 try (InputStream stream = input) {
                     return readJson(stream);
@@ -215,7 +235,7 @@ public class StockTrainerUpdatePlugin extends Plugin {
     }
 
     private void copyCurrentAsset(String currentPath, String assetPath, File destination) throws Exception {
-        if (Bridge.DEFAULT_WEB_ASSET_DIR.equals(currentPath)) {
+        if (isBuiltInBundle(currentPath)) {
             AssetManager assets = getContext().getAssets();
             try (InputStream input = assets.open(Bridge.DEFAULT_WEB_ASSET_DIR + "/" + assetPath)) {
                 writeStream(input, destination);
@@ -226,6 +246,43 @@ public class StockTrainerUpdatePlugin extends Plugin {
         try (InputStream input = new FileInputStream(source)) {
             writeStream(input, destination);
         }
+    }
+
+    private String readUrl(String url) throws Exception {
+        URL target = new URL(url);
+        if (!target.getProtocol().equals("https")) {
+            throw new Exception("The update URL must use HTTPS.");
+        }
+        HttpURLConnection connection = (HttpURLConnection) target.openConnection();
+        connection.setConnectTimeout(15000);
+        connection.setReadTimeout(30000);
+        connection.setRequestProperty("Accept", "application/json");
+        connection.setRequestProperty("Accept-Encoding", "identity");
+        connection.setRequestProperty("Cache-Control", "no-cache");
+        try {
+            int status = connection.getResponseCode();
+            if (status < 200 || status >= 300) {
+                throw new IOException("Manifest request failed: HTTP " + status);
+            }
+            try (InputStream input = connection.getInputStream()) {
+                ByteArrayOutputStream output = new ByteArrayOutputStream();
+                byte[] buffer = new byte[8192];
+                int read;
+                while ((read = input.read(buffer)) != -1) {
+                    output.write(buffer, 0, read);
+                    if (output.size() > MAX_MANIFEST_BYTES) {
+                        throw new IOException("The update manifest is too large.");
+                    }
+                }
+                return new String(output.toByteArray(), StandardCharsets.UTF_8);
+            }
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    private boolean isBuiltInBundle(String currentPath) {
+        return Bridge.DEFAULT_WEB_ASSET_DIR.equals(currentPath) || !new File(currentPath).isDirectory();
     }
 
     private void downloadAsset(String baseUrl, Asset asset, File destination) throws Exception {
