@@ -34,7 +34,8 @@ strong { font-weight: 600; font-variant-numeric: tabular-nums; }
 .app-bar { flex: none; display: flex; align-items: center; justify-content: center; position: relative; height: calc(var(--bar-height) + env(safe-area-inset-top)); padding-top: env(safe-area-inset-top); background: var(--bg); border-bottom: 1px solid var(--line); }
 .app-bar h1 { font-size: 17px; font-weight: 600; }
 .app-bar-action { position: absolute; right: 8px; bottom: 6px; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; color: var(--muted); }
-.app-bar-action:active { background: var(--surface-2); }
+.app-bar-back { position: absolute; left: 8px; bottom: 6px; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; color: var(--muted); }
+.app-bar-action:active, .app-bar-back:active { background: var(--surface-2); }
 .app-content { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 .page { display: flex; flex-direction: column; gap: 12px; padding: 12px 12px 20px; }
 
@@ -44,6 +45,24 @@ strong { font-weight: 600; font-variant-numeric: tabular-nums; }
 .tab-icon { position: relative; display: grid; place-items: center; }
 .tab-label { font-size: 11px; }
 .tab-badge { position: absolute; top: -5px; left: 14px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; color: #fff; background: var(--down); font-size: 10px; line-height: 16px; text-align: center; }
+
+/* Training home */
+.training-intro { padding: 10px 4px 8px; }
+.training-intro > span { color: var(--accent); font-size: 11px; font-weight: 600; letter-spacing: .12em; }
+.training-intro h2 { margin: 7px 0 5px; font-size: 22px; font-weight: 600; letter-spacing: -.02em; }
+.training-intro p { color: var(--muted); font-size: 13px; line-height: 1.6; }
+.training-entry { display: flex; align-items: center; gap: 12px; width: 100%; padding: 16px 14px; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; transition: border-color .15s, background .15s; }
+.training-entry:active { background: var(--surface-2); border-color: #435048; }
+.training-entry-icon { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 12px; color: var(--accent); background: rgba(227, 160, 91, .11); }
+.training-entry-main { flex: 1; min-width: 0; }
+.training-entry-main > strong { display: block; font-size: 16px; }
+.training-entry-desc { display: block; margin-top: 5px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.training-entry-tags { display: flex; gap: 6px; margin-top: 10px; }
+.training-entry-tags i { padding: 3px 7px; border-radius: 5px; color: #aeb9b2; background: var(--surface-2); font-size: 10px; font-style: normal; }
+.training-entry-action { display: flex; align-items: center; flex: none; color: var(--accent); font-size: 12px; }
+.training-future { display: flex; align-items: center; gap: 10px; margin: 4px 4px 0; padding: 12px 0; color: #66746d; }
+.training-future strong { display: block; color: var(--muted); font-size: 12px; font-weight: 500; }
+.training-future span { display: block; margin-top: 3px; font-size: 11px; }
 
 /* Train page */
 .train-page { height: 100%; padding-bottom: 12px; }

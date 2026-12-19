@@ -1,20 +1,22 @@
 import { useState } from 'react'
-import { RotateCcw } from 'lucide-react'
+import { ArrowLeft, RotateCcw } from 'lucide-react'
 import { applyHotUpdate, checkForHotUpdate } from './hotUpdate'
 import { T0Engine } from './engine/t0Engine'
 import { TabBar, type TabKey } from './components/TabBar'
 import { TrainPage } from './pages/TrainPage'
+import { TrainingHomePage } from './pages/TrainingHomePage'
 import { RecordsPage } from './pages/RecordsPage'
 import { AccountPage } from './pages/AccountPage'
 import { ProfilePage } from './pages/ProfilePage'
 import { DEFAULT_CONFIG, ENGINE_BARS } from './mockData'
 import { formatBarTime } from './format'
 
-const TITLES: Record<TabKey, string> = { train: '做 T 训练', records: '成交记录', account: '账户', profile: '我的' }
+const TITLES: Record<TabKey, string> = { train: '训练', records: '成交记录', account: '账户', profile: '我的' }
 const INITIAL_NOTICE = '点击“开始训练”逐根回放 K 线'
 
 export default function App() {
   const [tab, setTab] = useState<TabKey>('train')
+  const [trainingView, setTrainingView] = useState<'home' | 't0'>('home')
   const [engine, setEngine] = useState(() => new T0Engine(ENGINE_BARS, DEFAULT_CONFIG))
   const [, forceEngineRender] = useState(0)
   const [notice, setNotice] = useState(INITIAL_NOTICE)
@@ -51,6 +53,7 @@ export default function App() {
     setSessionStarted(false)
     setNotice(INITIAL_NOTICE)
     setTab('train')
+    setTrainingView('t0')
   }
 
   const handleHotUpdate = async () => {
@@ -71,12 +74,14 @@ export default function App() {
 
   return <div className="app-shell">
     <header className="app-bar">
-      <h1>{TITLES[tab]}</h1>
-      {tab === 'train' && sessionStarted && <button className="app-bar-action" onClick={reset} aria-label="重置训练"><RotateCcw size={18} /></button>}
+      {tab === 'train' && trainingView === 't0' && <button className="app-bar-back" onClick={() => setTrainingView('home')} aria-label="返回训练目录"><ArrowLeft size={19} /></button>}
+      <h1>{tab === 'train' && trainingView === 't0' ? 'T0 做 T 训练' : TITLES[tab]}</h1>
+      {tab === 'train' && trainingView === 't0' && sessionStarted && <button className="app-bar-action" onClick={reset} aria-label="重置训练"><RotateCcw size={18} /></button>}
     </header>
 
     <main className="app-content">
-      {tab === 'train' && <TrainPage
+      {tab === 'train' && trainingView === 'home' && <TrainingHomePage sessionStarted={sessionStarted} onOpenT0={() => setTrainingView('t0')} />}
+      {tab === 'train' && trainingView === 't0' && <TrainPage
         snapshot={snapshot}
         totalBars={ENGINE_BARS.length}
         dayOpen={ENGINE_BARS[0].open}
