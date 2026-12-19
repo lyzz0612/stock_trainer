@@ -1,28 +1,36 @@
-import { ArrowDownRight, ArrowUpRight, ChevronsRight, LockKeyhole, Play, RotateCcw, Zap } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, ChevronsRight, LockKeyhole, Pause, Play, RotateCcw, Zap } from 'lucide-react'
 import type { EngineSnapshot } from '../engine/types'
+import type { Candle, Instrument } from '../mockData'
 import { ChartPanel } from '../components/ChartPanel'
 import { formatBarTime, formatSignedMoney, trendClass } from '../format'
-import { INSTRUMENT } from '../mockData'
 
 type Props = {
   snapshot: EngineSnapshot
+  candles: Candle[]
+  instrument: Instrument
   totalBars: number
   dayOpen: number
   tUnit: number
   sessionStarted: boolean
   notice: string
+  playing: boolean
+  finished: boolean
+  intervalSeconds: number
   onAct: (type: 'buy' | 'sell') => void
   onNext: () => void
+  onTogglePlay: () => void
   onReset: () => void
 }
 
-export function TrainPage({ snapshot, totalBars, dayOpen, tUnit, sessionStarted, notice, onAct, onNext, onReset }: Props) {
+export function TrainPage({
+  snapshot, candles, instrument, totalBars, dayOpen, tUnit, sessionStarted, notice,
+  playing, finished, intervalSeconds, onAct, onNext, onTogglePlay, onReset,
+}: Props) {
   const { account, bar } = snapshot
   const visibleCount = snapshot.barIndex + 1
   const progress = Math.round((visibleCount / totalBars) * 100)
   const lastPrice = bar.close
   const dayChange = lastPrice - dayOpen
-  const finished = snapshot.actionLocked && visibleCount === totalBars
   const completedCycles = snapshot.events.filter((event) => event.role === 't_close').length
   const tState = account.tDirection === 'long_then_sell' ? '已低买，待高卖' : account.tDirection === 'sell_then_buyback' ? '已高卖，待买回' : snapshot.dayCycles > 0 ? '今日 T 已完成' : '空闲'
   const buyLabel = account.tDirection === 'sell_then_buyback' ? '买回' : '低买'
@@ -34,7 +42,7 @@ export function TrainPage({ snapshot, totalBars, dayOpen, tUnit, sessionStarted,
     <section className="quote-card">
       <div className="quote-head">
         <div>
-          <div className="quote-name">{INSTRUMENT.name}<span>{INSTRUMENT.code}</span></div>
+          <div className="quote-name">{instrument.name}<span>{instrument.code}</span></div>
           <div className="quote-meta">{bar.tradeDate} · 5 分钟 · {formatBarTime(bar.timestamp)}</div>
         </div>
         <div className="quote-price">
@@ -46,7 +54,7 @@ export function TrainPage({ snapshot, totalBars, dayOpen, tUnit, sessionStarted,
     </section>
 
     <section className="chart-card">
-      <ChartPanel visibleCount={visibleCount} />
+      <ChartPanel candles={candles} visibleCount={visibleCount} />
     </section>
 
     <section className="metric-row">
@@ -57,7 +65,7 @@ export function TrainPage({ snapshot, totalBars, dayOpen, tUnit, sessionStarted,
 
     <section className="status-row">
       <span className="t-state"><i className={account.tDirection ? 'busy' : ''} />{tState}</span>
-      <span>单次 {tUnit} 股</span>
+      <span>单次 {tUnit} 股 · 每 {intervalSeconds} 秒</span>
     </section>
 
     <div className="notice-bar">
@@ -69,8 +77,13 @@ export function TrainPage({ snapshot, totalBars, dayOpen, tUnit, sessionStarted,
       <button className="trade-btn buy" disabled={buyDisabled} onClick={() => onAct('buy')}><ArrowDownRight size={18} />{buyLabel}</button>
       <button className="trade-btn sell" disabled={sellDisabled} onClick={() => onAct('sell')}><ArrowUpRight size={18} />{sellLabel}</button>
       {finished
-        ? <button className="next-btn" onClick={onReset}><RotateCcw size={18} />再来一局</button>
-        : <button className="next-btn" onClick={onNext}>{sessionStarted ? <><ChevronsRight size={18} />下一根</> : <><Play size={16} fill="currentColor" />开始训练</>}</button>}
+        ? <button className="next-btn wide" onClick={onReset}><RotateCcw size={18} />再来一局</button>
+        : <>
+          <button className="play-btn" onClick={onTogglePlay} aria-label={playing ? '暂停自动播放' : '自动播放'}>
+            {playing ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" />}
+          </button>
+          <button className="next-btn" onClick={onNext}><ChevronsRight size={18} />下一根</button>
+        </>}
     </div>
   </div>
 }

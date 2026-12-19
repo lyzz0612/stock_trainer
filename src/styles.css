@@ -64,6 +64,26 @@ strong { font-weight: 600; font-variant-numeric: tabular-nums; }
 .training-future strong { display: block; color: var(--muted); font-size: 12px; font-weight: 500; }
 .training-future span { display: block; margin-top: 3px; font-size: 11px; }
 
+/* T0 setup */
+.setup-head { padding: 10px 4px 12px; }
+.setup-head > span { color: var(--accent); font-size: 11px; font-weight: 600; letter-spacing: .12em; }
+.setup-head h2 { margin: 7px 0 5px; font-size: 22px; font-weight: 600; letter-spacing: -.02em; }
+.setup-head p { color: var(--muted); font-size: 13px; line-height: 1.6; }
+.setup-card { padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+.setup-card label { display: block; margin-top: 16px; color: var(--muted); font-size: 12px; }
+.setup-card label:first-child { margin-top: 0; }
+.setup-code-row { display: flex; gap: 8px; margin-top: 10px; }
+.setup-code-row input { flex: 1; min-width: 0; height: 46px; padding: 0 12px; color: var(--text); background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: 16px; letter-spacing: .04em; }
+.setup-code-row input:focus { border-color: var(--accent); outline: 0; }
+.setup-random { display: flex; align-items: center; gap: 5px; flex: none; padding: 0 13px; color: var(--accent); background: rgba(227, 160, 91, .11); border-radius: 10px; font-size: 13px; font-weight: 600; }
+.setup-random:active { background: rgba(227, 160, 91, .2); }
+.chip-group { display: flex; gap: 8px; margin-top: 10px; }
+.chip { flex: 1; height: 40px; border-radius: 10px; color: var(--muted); background: var(--surface-2); border: 1px solid var(--line); font-size: 13px; }
+.chip.active { color: #1b1408; background: var(--accent); border-color: transparent; font-weight: 600; }
+.setup-page .settings-error { margin: 10px 4px 0; color: var(--down); font-size: 12px; }
+.setup-start { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 50px; margin-top: 16px; border-radius: 12px; color: #1b1408; background: var(--accent); font-size: 15px; font-weight: 600; }
+.setup-start:active { transform: scale(.98); }
+
 /* Train page */
 .train-page { height: 100%; padding-bottom: 12px; }
 .quote-card, .chart-card, .metric-row, .list-card, .profile-card, .summary-strip { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
@@ -89,13 +109,16 @@ strong { font-weight: 600; font-variant-numeric: tabular-nums; }
 .t-state i { width: 7px; height: 7px; border-radius: 50%; background: #56645e; }
 .t-state i.busy { background: var(--accent); box-shadow: 0 0 0 3px rgba(227, 160, 91, .18); }
 .notice-bar { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 10px; color: #d9a66c; background: #211c15; font-size: 12px; }
-.action-dock { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 8px; }
-.trade-btn, .next-btn { display: flex; align-items: center; justify-content: center; gap: 4px; height: 48px; border-radius: 12px; font-size: 15px; font-weight: 600; transition: transform .1s, opacity .15s; }
-.trade-btn:active:not(:disabled), .next-btn:active { transform: scale(.97); }
+.action-dock { display: grid; grid-template-columns: 1fr 1fr 50px 1.35fr; gap: 8px; }
+.trade-btn, .next-btn, .play-btn { display: flex; align-items: center; justify-content: center; gap: 4px; height: 48px; border-radius: 12px; font-size: 15px; font-weight: 600; transition: transform .1s, opacity .15s; }
+.trade-btn:active:not(:disabled), .next-btn:active, .play-btn:active { transform: scale(.97); }
 .trade-btn.buy { color: var(--up); background: rgba(103, 197, 139, .14); }
 .trade-btn.sell { color: var(--down); background: rgba(239, 118, 94, .14); }
 .trade-btn:disabled { opacity: .35; }
 .next-btn { color: #1b1408; background: var(--accent); }
+.next-btn.wide { grid-column: span 2; }
+.play-btn { color: var(--accent); background: var(--surface-2); border: 1px solid var(--line); }
+.play-btn[aria-label="暂停自动播放"] { color: #1b1408; background: var(--accent); border-color: transparent; }
 
 /* Shared list rows */
 .section-title { display: flex; align-items: center; gap: 6px; margin: 6px 4px -4px; color: var(--muted); font-size: 12px; font-weight: 500; }

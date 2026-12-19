@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { CandlestickSeries, ColorType, createChart, type IChartApi, type ISeriesApi } from 'lightweight-charts'
-import { MOCK_CANDLES } from '../mockData'
+import type { Candle } from '../mockData'
 
-export function ChartPanel({ visibleCount }: { visibleCount: number }) {
+export function ChartPanel({ candles, visibleCount }: { candles: Candle[]; visibleCount: number }) {
   const containerRef = useRef<HTMLDivElement>(null)
   const chartRef = useRef<IChartApi | null>(null)
   const seriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null)
@@ -32,10 +32,10 @@ export function ChartPanel({ visibleCount }: { visibleCount: number }) {
   }, [])
 
   useEffect(() => {
-    const candles = MOCK_CANDLES.slice(0, visibleCount)
-    seriesRef.current?.setData(candles)
+    const data = candles.slice(0, visibleCount)
+    seriesRef.current?.setData(data)
     chartRef.current?.timeScale().scrollToRealTime()
-  }, [visibleCount])
+  }, [candles, visibleCount])
 
   return <div ref={containerRef} className="chart" />
 }
