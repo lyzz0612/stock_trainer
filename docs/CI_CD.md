@@ -17,8 +17,9 @@ android-build.yml
   上传签名 APK/AAB 到 R2 stock_trainer/android/{version}
 
 web-release.yml
-  release tag 或手动触发
-  构建 Web -> 从 Secret Gate 获取 R2 凭证 -> 生成逐文件哈希
+  master 每次推送或手动触发
+  Action 自动递增 Web 版本号 -> 一次构建网页和 Android Web 更新文件
+  从 Secret Gate 获取 R2 凭证 -> 生成逐文件哈希
   上传 R2 stock_trainer/web/{version} -> 更新 stock_trainer/updates/current.json
 
 worker-deploy.yml
@@ -95,7 +96,7 @@ Action 应缓存 npm 依赖和 Gradle 依赖，但不能缓存签名文件或任
 仓库中的 `.github/workflows/` 提供：
 
 - `web-ci.yml`：PR 和主分支提交的 typecheck、build、manifest 验证。
-- `android-build.yml`：从 Secret Gate 获取签名与 R2 凭证，构建签名 Release APK/AAB，并只上传到 R2 `stock_trainer/android/{version}/`。
-- `web-release.yml`：生成逐文件 SHA-256 manifest，将 Web 文件上传到 R2 `stock_trainer/web/{version}/`，再更新 `stock_trainer/updates/current.json`。
+- `android-build.yml`：独立的手动/安卓标签发布流程，从 Secret Gate 获取签名与 R2 凭证，构建签名 Release APK/AAB，并只上传到 R2 `stock_trainer/android/{version}/`，不发布 Android Web 热更。
+- `web-release.yml`：每次推送 master 自动生成递增版本号，同一次 Web 构建同时发布网页和 Android Web 更新文件到 R2 `stock_trainer/web/{version}/`，再更新 `stock_trainer/updates/current.json`；版本号通过 `VITE_WEB_VERSION` 注入界面，不在源码中手工维护。
 
 Release 工作流默认只发布不可变版本目录；只有最后一个小的 `current.json` 指针允许被覆盖。

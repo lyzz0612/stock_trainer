@@ -16,7 +16,7 @@ export function ProfilePage({ updateReady, updateBusy, onHotUpdate }: Props) {
     <h3 className="section-title"><Database size={13} />数据与版本</h3>
     <ul className="list-card">
       <li className="kv-row"><span>行情数据</span><strong>模拟数据 · 5m</strong></li>
-      <li className="kv-row"><span>Web 版本</span><strong>0.1.0</strong></li>
+      <li className="kv-row"><span>Web 版本</span><strong>{import.meta.env.VITE_WEB_VERSION?.trim() || '开发版'}</strong></li>
       <li>
         <button className="kv-row link-row" onClick={onHotUpdate} disabled={updateBusy}>
           <span><CloudDownload size={16} />{updateReady ? '应用热更' : '检查更新'}</span>

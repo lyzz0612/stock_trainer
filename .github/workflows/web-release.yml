@@ -1,4 +1,4 @@
-name: Web Release
+name: Web and Android Web Update
 
 on:
   workflow_dispatch:
@@ -10,7 +10,7 @@ on:
         type: choice
         options: [staging, production]
   push:
-    tags: ['web-v*']
+    branches: [master]
 
 permissions:
   contents: read
@@ -27,22 +27,19 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Build web bundle
+      - name: Build web and Android Web update files
         shell: bash
         run: |
-          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
-            VERSION="${GITHUB_REF_NAME}-${GITHUB_RUN_NUMBER}"
-          else
-            VERSION="web-${GITHUB_SHA::12}-${GITHUB_RUN_NUMBER}"
-          fi
+          VERSION="0.1.$((GITHUB_RUN_NUMBER - 1))"
           export WEB_VERSION="$VERSION"
+          export VITE_WEB_VERSION="$VERSION"
           echo "WEB_VERSION=${VERSION}" >> "$GITHUB_ENV"
           npm run build
       - name: Fetch R2 credentials
         uses: lyzz0612/shared-workflows/fetch-secrets@v1
         with:
           group: cf/r2
-      - name: Upload versioned web files and current update manifest
+      - name: Upload web and Android Web update to R2
         shell: bash
         env:
           AWS_DEFAULT_REGION: auto
